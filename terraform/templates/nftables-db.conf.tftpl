@@ -1,0 +1,53 @@
+#!/usr/sbin/nft -f
+# Rendered by Terraform templatefile(). Role: db. Do not edit on the node.
+flush ruleset
+
+table inet filter {
+  chain input {
+    type filter hook input priority 0; policy drop;
+
+    ct state invalid drop
+    ct state established,related accept
+    iifname "lo" accept
+
+    # ICMP: error types and PMTU discovery; echo is rate limited
+    meta l4proto icmp icmp type { destination-unreachable, time-exceeded, parameter-problem } accept
+    meta l4proto icmp icmp type echo-request limit rate 10/second accept
+
+    # ICMPv6: neighbour discovery and packet-too-big are required for IPv6
+    meta l4proto ipv6-icmp icmpv6 type { destination-unreachable, packet-too-big, time-exceeded, parameter-problem, nd-router-solicit, nd-router-advert, nd-neighbor-solicit, nd-neighbor-advert } accept
+    meta l4proto ipv6-icmp icmpv6 type echo-request limit rate 10/second accept
+
+    # DHCP replies (addresses on the provider network come from DHCP)
+    udp sport 67 udp dport 68 accept
+
+    # --- role specific ---
+    ip saddr ${bastion_ip} tcp dport 22 ct state new accept
+    ip saddr ${app_ip} tcp dport ${db_port} ct state new accept
+
+    # log what is about to be dropped (rate limited)
+    limit rate 5/minute burst 10 packets log prefix "nft-drop-in: " level info
+  }
+
+  chain forward {
+    type filter hook forward priority 0; policy drop;
+  }
+
+%{ if egress_lock ~}
+  # db may talk to the private network only; anything else is dropped and logged
+  chain output {
+    type filter hook output priority 0; policy drop;
+    oifname "lo" accept
+    ct state established,related accept
+    ip daddr ${private_cidr} accept
+    ip6 daddr ${private_cidr_v6} accept
+    meta l4proto ipv6-icmp accept
+    udp sport 68 udp dport 67 accept
+    limit rate 5/minute burst 10 packets log prefix "nft-drop-out: " level info
+  }
+%{ else ~}
+  chain output {
+    type filter hook output priority 0; policy accept;
+  }
+%{ endif ~}
+}

@@ -1,0 +1,2 @@
+---
+nft_conf_path: "{{ '/etc/nftables.conf' if ansible_facts['os_family'] == 'Debian' else '/etc/sysconfig/nftables.conf' }}"

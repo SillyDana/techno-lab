@@ -1,0 +1,6 @@
+---
+- name: Firewall
+  hosts: all
+  become: true
+  roles:
+    - firewall

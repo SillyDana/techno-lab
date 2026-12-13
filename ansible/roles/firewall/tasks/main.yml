@@ -1,0 +1,38 @@
+---
+- name: Install nftables (Debian family)
+  ansible.builtin.apt:
+    name: nftables
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install nftables (RedHat family)
+  ansible.builtin.dnf:
+    name: nftables
+    state: present
+  when: ansible_facts['os_family'] == "RedHat"
+
+- name: Stop and mask firewalld (prohibited by the brief)
+  ansible.builtin.systemd_service:
+    name: firewalld
+    state: stopped
+    enabled: false
+    masked: true
+  when: ansible_facts['os_family'] == "RedHat"
+
+- name: Install ruleset (syntax checked before it replaces the old file)
+  ansible.builtin.copy:
+    src: "nftables-{{ firewall_role }}.conf"
+    dest: "{{ nft_conf_path }}"
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/nft -c -f %s
+  notify: Load nftables ruleset
+
+- name: Enable nftables at boot
+  ansible.builtin.systemd_service:
+    name: nftables
+    state: started
+    enabled: true

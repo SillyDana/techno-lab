@@ -15,3 +15,4 @@ id_*
 # Ansible
 *.retry
 vault-pass*
+ansible/roles/firewall/files/nftables-*.conf
