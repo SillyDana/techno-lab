@@ -1,0 +1,8 @@
+# Copy this file to terraform.tfvars and edit the values.
+# terraform.tfvars is listed in .gitignore and must never be committed.
+
+# Your public IPv4 address followed by /32 (find it with: curl -4 https://checkip.amazonaws.com)
+mgmt_cidr = "203.0.113.7/32"
+
+# The line from your public key file (~/.ssh/id_ed25519.pub)
+admin_public_key = "ssh-ed25519 AAAAC3Nza... you@example"
