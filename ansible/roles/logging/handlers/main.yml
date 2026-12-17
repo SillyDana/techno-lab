@@ -1,0 +1,11 @@
+---
+- name: Validate rsyslog configuration
+  ansible.builtin.command: rsyslogd -N1
+  changed_when: false
+  listen: Restart rsyslog
+
+- name: Restart rsyslog service
+  ansible.builtin.systemd_service:
+    name: rsyslog
+    state: restarted
+  listen: Restart rsyslog

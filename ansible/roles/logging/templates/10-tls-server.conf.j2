@@ -1,0 +1,29 @@
+module(load="imtcp")
+
+global(
+    DefaultNetstreamDriver="gtls"
+    DefaultNetstreamDriverCAFile="/etc/rsyslog.d/tls/ca.crt"
+    DefaultNetstreamDriverCertFile="/etc/rsyslog.d/tls/{{ inventory_hostname }}.crt"
+    DefaultNetstreamDriverKeyFile="/etc/rsyslog.d/tls/{{ inventory_hostname }}.key"
+)
+
+template(name="RemoteLogs" type="string" string="/var/log/remote/%HOSTNAME%/%PROGRAMNAME%.log")
+
+ruleset(name="remote") {
+    action(
+        type="omfile"
+        dynaFile="RemoteLogs"
+        createDirs="on"
+        dirCreateMode="0750"
+        fileCreateMode="0640"
+    )
+}
+
+input(
+    type="imtcp"
+    port="6514"
+    ruleset="remote"
+    StreamDriver.Name="gtls"
+    StreamDriver.Mode="1"
+    StreamDriver.AuthMode="x509/certvalid"
+)

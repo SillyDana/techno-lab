@@ -5,7 +5,7 @@
   roles:
     - dnf_proxy
 
-- name: Base setup, firewall and hardening
+- name: Base setup, firewall and core hardening
   hosts: all
   become: true
   roles:
@@ -17,3 +17,15 @@
     - mac
     - audit
     - aide
+
+- name: Configure centralized TLS log receiver on logs node
+  hosts: logs
+  become: true
+  roles:
+    - logging
+
+- name: Configure encrypted log forwarding from all other nodes
+  hosts: all:!logs
+  become: true
+  roles:
+    - logging

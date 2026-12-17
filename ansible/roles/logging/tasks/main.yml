@@ -1,0 +1,131 @@
+---
+- name: Generate private CA for rsyslog TLS on controller
+  ansible.builtin.shell: |
+    mkdir -p "{{ playbook_dir }}/artifacts/tls"
+    openssl genrsa -out "{{ playbook_dir }}/artifacts/tls/ca.key" 4096
+    openssl req -x509 -new -nodes -key "{{ playbook_dir }}/artifacts/tls/ca.key" \
+      -sha256 -days 365 -subj "/CN=techno-lab-syslog-ca" \
+      -out "{{ playbook_dir }}/artifacts/tls/ca.crt"
+  args:
+    creates: "{{ playbook_dir }}/artifacts/tls/ca.crt"
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Generate node TLS key and certificate signed by CA
+  ansible.builtin.shell: |
+    openssl genrsa -out "{{ playbook_dir }}/artifacts/tls/{{ item }}.key" 2048
+    openssl req -new -key "{{ playbook_dir }}/artifacts/tls/{{ item }}.key" \
+      -subj "/CN={{ item }}" \
+      -out "{{ playbook_dir }}/artifacts/tls/{{ item }}.csr"
+    openssl x509 -req -in "{{ playbook_dir }}/artifacts/tls/{{ item }}.csr" \
+      -CA "{{ playbook_dir }}/artifacts/tls/ca.crt" \
+      -CAkey "{{ playbook_dir }}/artifacts/tls/ca.key" -CAcreateserial \
+      -out "{{ playbook_dir }}/artifacts/tls/{{ item }}.crt" -days 365 -sha256 \
+      -extfile <(printf "subjectAltName=DNS:{{ item }},IP:{{ hostvars[item]['ansible_host'] }}\nextendedKeyUsage=serverAuth,clientAuth\n")
+  args:
+    executable: /bin/bash
+    creates: "{{ playbook_dir }}/artifacts/tls/{{ item }}.crt"
+  loop: "{{ groups['all'] }}"
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Install rsyslog and rsyslog-gnutls
+  ansible.builtin.package:
+    name:
+      - rsyslog
+      - rsyslog-gnutls
+    state: present
+
+- name: Create TLS directory for rsyslog
+  ansible.builtin.file:
+    path: /etc/rsyslog.d/tls
+    state: directory
+    owner: root
+    group: "{{ 'syslog' if ansible_facts['os_family'] == 'Debian' else 'root' }}"
+    mode: "0750"
+
+- name: Install CA and node certificate
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: "{{ 'syslog' if ansible_facts['os_family'] == 'Debian' else 'root' }}"
+    mode: "0644"
+  loop:
+    - { src: "{{ playbook_dir }}/artifacts/tls/ca.crt", dest: "/etc/rsyslog.d/tls/ca.crt" }
+    - { src: "{{ playbook_dir }}/artifacts/tls/{{ inventory_hostname }}.crt", dest: "/etc/rsyslog.d/tls/{{ inventory_hostname }}.crt" }
+  notify: Restart rsyslog
+
+- name: Install node private key
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/artifacts/tls/{{ inventory_hostname }}.key"
+    dest: "/etc/rsyslog.d/tls/{{ inventory_hostname }}.key"
+    owner: root
+    group: "{{ 'syslog' if ansible_facts['os_family'] == 'Debian' else 'root' }}"
+    mode: "{{ '0640' if ansible_facts['os_family'] == 'Debian' else '0600' }}"
+  notify: Restart rsyslog
+
+- name: Create remote logs directory on logs server
+  ansible.builtin.file:
+    path: /var/log/remote
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  when: inventory_hostname in groups['logs']
+
+- name: Configure logrotate for remote logs
+  ansible.builtin.copy:
+    dest: /etc/logrotate.d/remote-logs
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      /var/log/remote/*/*.log {
+          daily
+          rotate 14
+          missingok
+          notifempty
+          compress
+          delaycompress
+          sharedscripts
+          postrotate
+              /usr/bin/systemctl kill -s HUP rsyslog.service >/dev/null 2>&1 || true
+          endscript
+      }
+  when: inventory_hostname in groups['logs']
+
+- name: Restore SELinux contexts for rsyslog TLS and logs (RedHat family)
+  ansible.builtin.command: restorecon -R /etc/rsyslog.d /var/log/remote
+  changed_when: false
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - inventory_hostname in groups['logs']
+
+- name: Deploy rsyslog TLS receiver config on logs server
+  ansible.builtin.template:
+    src: 10-tls-server.conf.j2
+    dest: /etc/rsyslog.d/10-tls-server.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: inventory_hostname in groups['logs']
+  notify: Restart rsyslog
+
+- name: Deploy rsyslog TLS forwarder config on clients
+  ansible.builtin.template:
+    src: 10-tls-client.conf.j2
+    dest: /etc/rsyslog.d/10-tls-client.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: inventory_hostname not in groups['logs']
+  notify: Restart rsyslog
+
+- name: Ensure rsyslog is enabled and started
+  ansible.builtin.systemd_service:
+    name: rsyslog
+    state: started
+    enabled: true
