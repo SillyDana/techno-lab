@@ -58,3 +58,31 @@ variable "instance_type" {
   description = "EC2 instance type for every node"
   default     = "t3.micro"
 }
+
+variable "db_port" {
+  type        = number
+  description = "TCP port of the database (PostgreSQL default 5432)"
+  default     = 5432
+
+  validation {
+    condition     = var.db_port >= 1 && var.db_port <= 65535
+    error_message = "db_port must be between 1 and 65535."
+  }
+}
+
+variable "log_port" {
+  type        = number
+  description = "TCP port where logs-01 accepts log data (syslog over TLS default 6514)"
+  default     = 6514
+
+  validation {
+    condition     = var.log_port >= 1 && var.log_port <= 65535
+    error_message = "log_port must be between 1 and 65535."
+  }
+}
+
+variable "db_egress_lock" {
+  type        = bool
+  description = "Drop all outbound traffic from db except to the private network (host firewall layer)"
+  default     = false
+}

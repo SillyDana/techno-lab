@@ -1,0 +1,33 @@
+#cloud-config
+hostname: ${hostname}
+preserve_hostname: false
+disable_root: true
+ssh_pwauth: false
+
+users:
+  - name: admin
+    gecos: Administrator
+    no_user_group: true
+    primary_group: users
+    shell: /bin/bash
+    lock_passwd: true
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${admin_public_key}
+
+bootcmd:
+  - |
+    umask 022
+    cat > ${nft_conf_path} <<'NFT_RULES'
+    ${indent(4, ruleset)}
+    NFT_RULES
+    if [ -x /usr/sbin/nft ]; then /usr/sbin/nft -f ${nft_conf_path}; fi
+%{ if install_packages ~}
+
+package_update: true
+packages:
+  - nftables
+
+runcmd:
+  - [systemctl, enable, --now, nftables]
+%{ endif ~}

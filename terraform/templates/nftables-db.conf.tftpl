@@ -34,12 +34,13 @@ table inet filter {
   }
 
 %{ if egress_lock ~}
-  # db may talk to the private network only; anything else is dropped and logged
+  # db may talk to the private network and to the provider's link-local services only
   chain output {
     type filter hook output priority 0; policy drop;
     oifname "lo" accept
     ct state established,related accept
     ip daddr ${private_cidr} accept
+    ip daddr { 169.254.169.123, 169.254.169.253, 169.254.169.254 } accept
     ip6 daddr ${private_cidr_v6} accept
     meta l4proto ipv6-icmp accept
     udp sport 68 udp dport 67 accept
