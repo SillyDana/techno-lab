@@ -1,6 +1,13 @@
 ---
-- name: Firewall
+- name: Configure DNF proxy on bastion for private nodes
+  hosts: bastion
+  become: true
+  roles:
+    - dnf_proxy
+
+- name: Base setup and firewall on all nodes
   hosts: all
   become: true
   roles:
+    - common
     - firewall

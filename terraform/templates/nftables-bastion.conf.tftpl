@@ -23,6 +23,7 @@ table inet filter {
 
     # --- role specific ---
     ip saddr ${mgmt_cidr} tcp dport 22 ct state new accept
+    ip saddr { ${db_ip}, ${logs_ip} } tcp dport 8888 ct state new accept
 
     # log what is about to be dropped (rate limited)
     limit rate 5/minute burst 10 packets log prefix "nft-drop-in: " level info

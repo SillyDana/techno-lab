@@ -1,0 +1,42 @@
+---
+- name: Install tinyproxy on bastion
+  ansible.builtin.apt:
+    name: tinyproxy
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Bind tinyproxy to bastion private IP
+  ansible.builtin.lineinfile:
+    path: /etc/tinyproxy/tinyproxy.conf
+    regexp: '^#?Listen\s+'
+    line: 'Listen 10.30.0.10'
+  notify: Restart tinyproxy
+
+- name: Set tinyproxy port
+  ansible.builtin.lineinfile:
+    path: /etc/tinyproxy/tinyproxy.conf
+    regexp: '^#?Port\s+'
+    line: 'Port 8888'
+  notify: Restart tinyproxy
+
+- name: Allow private subnet to use tinyproxy
+  ansible.builtin.lineinfile:
+    path: /etc/tinyproxy/tinyproxy.conf
+    regexp: '^Allow\s+10\.30\.1\.0/24$'
+    line: 'Allow 10.30.1.0/24'
+    insertafter: '^Allow\s+127\.0\.0\.1'
+  notify: Restart tinyproxy
+
+- name: Disable Via header in tinyproxy
+  ansible.builtin.lineinfile:
+    path: /etc/tinyproxy/tinyproxy.conf
+    regexp: '^#?DisableViaHeader\s+'
+    line: 'DisableViaHeader Yes'
+  notify: Restart tinyproxy
+
+- name: Ensure tinyproxy is running and enabled
+  ansible.builtin.systemd_service:
+    name: tinyproxy
+    state: started
+    enabled: true

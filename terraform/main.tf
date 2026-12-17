@@ -218,6 +218,20 @@ resource "aws_vpc_security_group_ingress_rule" "bastion_ssh" {
   description       = "SSH from the management range"
 }
 
+resource "aws_vpc_security_group_ingress_rule" "bastion_proxy" {
+  for_each = {
+    db   = aws_security_group.db.id
+    logs = aws_security_group.logs.id
+  }
+
+  security_group_id            = aws_security_group.bastion.id
+  referenced_security_group_id = each.value
+  ip_protocol                  = "tcp"
+  from_port                    = 8888
+  to_port                      = 8888
+  description                  = "DNF proxy from ${each.key}"
+}
+
 resource "aws_vpc_security_group_egress_rule" "bastion_all" {
   security_group_id = aws_security_group.bastion.id
   cidr_ipv4         = "0.0.0.0/0"

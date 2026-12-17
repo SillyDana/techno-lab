@@ -1,4 +1,7 @@
 ---
+- name: Gather service facts
+  ansible.builtin.service_facts:
+
 - name: Install nftables (Debian family)
   ansible.builtin.apt:
     name: nftables
@@ -13,13 +16,15 @@
     state: present
   when: ansible_facts['os_family'] == "RedHat"
 
-- name: Stop and mask firewalld (prohibited by the brief)
+- name: Stop and mask firewalld if present (prohibited by the brief)
   ansible.builtin.systemd_service:
     name: firewalld
     state: stopped
     enabled: false
     masked: true
-  when: ansible_facts['os_family'] == "RedHat"
+  when:
+    - ansible_facts['os_family'] == "RedHat"
+    - "'firewalld.service' in ansible_facts.services"
 
 - name: Install ruleset (syntax checked before it replaces the old file)
   ansible.builtin.copy:

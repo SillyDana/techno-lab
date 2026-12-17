@@ -1,0 +1,12 @@
+---
+- name: Set system hostname from inventory
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Configure DNF proxy on private Rocky nodes (ADR-003)
+  ansible.builtin.lineinfile:
+    path: /etc/dnf/dnf.conf
+    insertafter: '^\[main\]'
+    regexp: '^proxy='
+    line: 'proxy=http://10.30.0.10:8888'
+  when: ansible_facts['os_family'] == 'RedHat'
