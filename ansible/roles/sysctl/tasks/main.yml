@@ -1,0 +1,12 @@
+---
+- name: Install sysctl hardening configuration
+  ansible.builtin.copy:
+    src: 99-hardening.conf
+    dest: /etc/sysctl.d/99-hardening.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply sysctl
+
+- name: Ensure sysctl settings are applied
+  ansible.builtin.meta: flush_handlers

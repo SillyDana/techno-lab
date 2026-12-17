@@ -1,0 +1,7 @@
+[Unit]
+Description=AIDE File Integrity Check
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart={{ '/usr/bin/aide.wrapper --check' if ansible_facts['os_family'] == 'Debian' else '/usr/sbin/aide --check' }}

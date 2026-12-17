@@ -1,0 +1,29 @@
+---
+- name: Install auditd (Debian family)
+  ansible.builtin.apt:
+    name: auditd
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install audit (RedHat family)
+  ansible.builtin.dnf:
+    name: audit
+    state: present
+  when: ansible_facts['os_family'] == "RedHat"
+
+- name: Ensure auditd is enabled and running
+  ansible.builtin.systemd_service:
+    name: auditd
+    state: started
+    enabled: true
+
+- name: Deploy auditd hardening rules
+  ansible.builtin.template:
+    src: 99-hardening.rules.j2
+    dest: /etc/audit/rules.d/99-hardening.rules
+    owner: root
+    group: root
+    mode: "0640"
+  notify: Load auditd rules

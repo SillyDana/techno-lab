@@ -1,0 +1,18 @@
+---
+- name: Install legal SSH warning banner
+  ansible.builtin.copy:
+    dest: /etc/issue.net
+    content: |
+      Authorized access only. All activity is monitored and logged.
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy hardened SSH drop-in configuration
+  ansible.builtin.template:
+    src: 00-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/00-hardening.conf
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Reload SSH

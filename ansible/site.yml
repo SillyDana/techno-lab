@@ -5,9 +5,15 @@
   roles:
     - dnf_proxy
 
-- name: Base setup and firewall on all nodes
+- name: Base setup, firewall and hardening
   hosts: all
   become: true
   roles:
     - common
     - firewall
+    - ssh
+    - sysctl
+    - updates
+    - mac
+    - audit
+    - aide

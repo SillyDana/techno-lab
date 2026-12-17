@@ -1,0 +1,14 @@
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/sudoers -p wa -k sudoers
+-w /etc/sudoers.d/ -p wa -k sudoers
+-w /usr/bin/sudo -p x -k sudo_exec
+-w /etc/ssh/sshd_config -p wa -k sshd_config
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd_config
+{% if ansible_facts['os_family'] == 'Debian' %}
+-w /etc/nftables.conf -p wa -k firewall
+{% else %}
+-w /etc/sysconfig/nftables.conf -p wa -k firewall
+{% endif %}

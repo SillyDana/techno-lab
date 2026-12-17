@@ -1,0 +1,47 @@
+---
+- name: Install AppArmor tools (Debian family)
+  ansible.builtin.apt:
+    name:
+      - apparmor
+      - apparmor-utils
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Ensure AppArmor is enabled and started (Debian family)
+  ansible.builtin.systemd_service:
+    name: apparmor
+    state: started
+    enabled: true
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Verify AppArmor status (Debian family)
+  ansible.builtin.command: aa-status
+  changed_when: false
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install SELinux management tools (RedHat family)
+  ansible.builtin.dnf:
+    name:
+      - python3-libselinux
+      - policycoreutils-python-utils
+    state: present
+  when: ansible_facts['os_family'] == "RedHat"
+
+- name: Ensure SELinux is enforcing in config (RedHat family)
+  ansible.builtin.lineinfile:
+    path: /etc/selinux/config
+    regexp: '^{{ item.key }}='
+    line: '{{ item.key }}={{ item.value }}'
+  loop:
+    - { key: 'SELINUX', value: 'enforcing' }
+    - { key: 'SELINUXTYPE', value: 'targeted' }
+  when: ansible_facts['os_family'] == "RedHat"
+
+- name: Verify SELinux is currently Enforcing (RedHat family)
+  ansible.builtin.command: getenforce
+  register: selinux_state
+  changed_when: false
+  failed_when: selinux_state.stdout | trim != 'Enforcing'
+  when: ansible_facts['os_family'] == "RedHat"
