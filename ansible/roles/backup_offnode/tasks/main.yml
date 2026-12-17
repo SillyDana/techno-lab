@@ -1,0 +1,78 @@
+---
+- name: Generate dedicated backup SSH keypair on controller
+  ansible.builtin.shell: |
+    mkdir -p "{{ playbook_dir }}/artifacts/secrets"
+    ssh-keygen -t ed25519 -N "" -C "db-backup-pull" -f "{{ playbook_dir }}/artifacts/secrets/backup_ed25519"
+  args:
+    creates: "{{ playbook_dir }}/artifacts/secrets/backup_ed25519"
+  delegate_to: localhost
+  become: false
+  run_once: true
+
+- name: Configure restricted backup user on db node
+  when: inventory_hostname in groups['db']
+  block:
+    - name: Create restricted backup user
+      ansible.builtin.user:
+        name: backup
+        group: backup
+        shell: /bin/bash
+        create_home: true
+
+    - name: Install restricted authorized_keys for backup user
+      ansible.posix.authorized_key:
+        user: backup
+        state: present
+        key: "{{ lookup('file', playbook_dir + '/artifacts/secrets/backup_ed25519.pub') }}"
+        key_options: 'command="/bin/tar -cf - -C /var/backups/postgres .",no-port-forwarding,no-X11-forwarding,no-agent-forwarding,no-pty'
+
+- name: Configure off-node backup pull on bastion
+  when: inventory_hostname in groups['bastion']
+  block:
+    - name: Create /etc/db-backup and /var/backups/db directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: '/etc/db-backup', mode: '0700' }
+        - { path: '/var/backups/db', mode: '0700' }
+
+    - name: Install backup pull private key
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/artifacts/secrets/backup_ed25519"
+        dest: /etc/db-backup/id_ed25519
+        owner: root
+        group: root
+        mode: "0600"
+
+    - name: Scan db SSH host key from bastion
+      ansible.builtin.command: "ssh-keyscan -t ed25519 {{ hostvars[groups['db'][0]]['ansible_host'] }}"
+      register: db_host_key
+      changed_when: false
+
+    - name: Trust db host key in root known_hosts on bastion
+      ansible.builtin.known_hosts:
+        path: /root/.ssh/known_hosts
+        name: "{{ hostvars[groups['db'][0]]['ansible_host'] }}"
+        key: "{{ db_host_key.stdout }}"
+
+    - name: Install db-backup-sync service and timer
+      ansible.builtin.template:
+        src: "{{ item }}.j2"
+        dest: "/etc/systemd/system/{{ item }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop:
+        - db-backup-sync.service
+        - db-backup-sync.timer
+
+    - name: Enable and start db-backup-sync timer
+      ansible.builtin.systemd_service:
+        name: db-backup-sync.timer
+        state: started
+        enabled: true
+        daemon_reload: true

@@ -1,0 +1,3 @@
+local   all             postgres                                peer
+local   all             all                                     scram-sha-256
+host    technoapp       appuser         {{ hostvars[groups['app'][0]]['ansible_host'] }}/32    scram-sha-256

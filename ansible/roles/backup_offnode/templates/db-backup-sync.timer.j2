@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily off-node sync of PostgreSQL backups
+
+[Timer]
+OnCalendar=*-*-* 02:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

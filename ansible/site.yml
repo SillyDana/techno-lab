@@ -29,3 +29,15 @@
   become: true
   roles:
     - logging
+
+- name: Configure PostgreSQL database and local backups
+  hosts: db
+  become: true
+  roles:
+    - db
+
+- name: Configure off-node backup pull from db to bastion
+  hosts: db,bastion
+  become: true
+  roles:
+    - backup_offnode

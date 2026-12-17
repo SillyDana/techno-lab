@@ -1,0 +1,7 @@
+[Unit]
+Description=Pull PostgreSQL backups from db-01 off-node
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'set -euo pipefail; umask 077; ssh -i /etc/db-backup/id_ed25519 -o BatchMode=yes backup@{{ hostvars[groups["db"][0]]["ansible_host"] }} | tar --no-same-owner --no-same-permissions --no-overwrite-dir -xf - -C /var/backups/db'
