@@ -1,0 +1,12 @@
+# Require SSH key + TOTP 2FA for human operator 'ops' on bastion (ADR-002).
+# Keep key-only auth for non-interactive automation account 'admin'.
+Match User admin
+    AuthenticationMethods publickey
+    KbdInteractiveAuthentication no
+
+Match User ops
+    AuthenticationMethods publickey,keyboard-interactive
+    KbdInteractiveAuthentication yes
+
+# Reset Match scope so subsequent directives in /etc/ssh/sshd_config stay global.
+Match all

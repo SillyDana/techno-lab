@@ -1,0 +1,48 @@
+---
+- name: Install libpam-google-authenticator and oathtool on bastion
+  ansible.builtin.apt:
+    name:
+      - libpam-google-authenticator
+      - oathtool
+    state: present
+    update_cache: true
+
+- name: Generate TOTP secret for ops user on bastion
+  ansible.builtin.command: >-
+    runuser -u ops -- google-authenticator
+    --time-based --disallow-reuse --force
+    --rate-limit=3 --rate-time=30 --window-size=3 --quiet
+  args:
+    creates: /home/ops/.google_authenticator
+
+- name: Ensure ops TOTP secret file permissions are restricted
+  ansible.builtin.file:
+    path: /home/ops/.google_authenticator
+    owner: ops
+    group: ops
+    mode: "0400"
+
+- name: Disable common-auth in PAM sshd (no Unix password prompts)
+  ansible.builtin.replace:
+    path: /etc/pam.d/sshd
+    regexp: '^@include common-auth$'
+    replace: '#@include common-auth'
+
+- name: Require TOTP 2FA for ops in PAM sshd (skip for admin)
+  ansible.builtin.blockinfile:
+    path: /etc/pam.d/sshd
+    insertafter: '^#@include common-auth'
+    marker: "# {mark} ANSIBLE MANAGED TOTP 2FA"
+    block: |
+      auth [success=done default=ignore] pam_succeed_if.so user != ops
+      auth required pam_google_authenticator.so
+
+- name: Deploy sshd Match rules for bastion 2FA
+  ansible.builtin.template:
+    src: 99-bastion-2fa.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-bastion-2fa.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "/usr/sbin/sshd -t -f %s"
+  notify: Validate and reload sshd

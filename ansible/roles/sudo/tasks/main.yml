@@ -1,0 +1,66 @@
+---
+- name: Create dedicated human operator user ops (locked password)
+  ansible.builtin.user:
+    name: ops
+    shell: /bin/bash
+    create_home: true
+    password_lock: true
+    state: present
+
+- name: Create .ssh directory for ops
+  ansible.builtin.file:
+    path: /home/ops/.ssh
+    state: directory
+    owner: ops
+    group: ops
+    mode: "0700"
+
+- name: Copy operator SSH public key from admin to ops
+  ansible.builtin.copy:
+    src: /home/admin/.ssh/authorized_keys
+    dest: /home/ops/.ssh/authorized_keys
+    remote_src: true
+    owner: ops
+    group: ops
+    mode: "0600"
+
+- name: Restore SELinux context on ops .ssh directory (RedHat family)
+  ansible.builtin.command: restorecon -Rv /home/ops/.ssh
+  when: ansible_facts['os_family'] == 'RedHat'
+  register: ops_restorecon
+  changed_when: "'Relabeled' in ops_restorecon.stdout"
+
+- name: Deploy hardened sudo defaults
+  ansible.builtin.template:
+    src: 10-hardening.j2
+    dest: /etc/sudoers.d/10-hardening
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "/usr/sbin/visudo -cf %s"
+
+- name: Deploy least-privilege sudo rules for ops
+  ansible.builtin.template:
+    src: 50-ops-least-privilege.j2
+    dest: /etc/sudoers.d/50-ops-least-privilege
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "/usr/sbin/visudo -cf %s"
+
+- name: Ensure /var/log/sudo.log exists with restricted permissions
+  ansible.builtin.copy:
+    content: ""
+    dest: /var/log/sudo.log
+    force: false
+    owner: root
+    group: root
+    mode: "0600"
+
+- name: Configure logrotate for sudo log
+  ansible.builtin.template:
+    src: logrotate-sudo.j2
+    dest: /etc/logrotate.d/sudo
+    owner: root
+    group: root
+    mode: "0644"

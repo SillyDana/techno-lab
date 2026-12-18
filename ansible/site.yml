@@ -17,6 +17,7 @@
     - mac
     - audit
     - aide
+    - sudo
 
 - name: Configure centralized TLS log receiver on logs node
   hosts: logs
@@ -47,3 +48,9 @@
   become: true
   roles:
     - webapp
+
+- name: Configure TOTP 2FA for human operator ops on bastion
+  hosts: bastion
+  become: true
+  roles:
+    - bastion_2fa

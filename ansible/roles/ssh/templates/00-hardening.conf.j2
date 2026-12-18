@@ -3,7 +3,7 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
 PermitEmptyPasswords no
-AllowUsers admin{{ ' backup' if firewall_role == 'db' else '' }}
+AllowUsers admin ops{{ ' backup' if firewall_role == 'db' else '' }}
 MaxAuthTries 3
 MaxSessions 4
 LoginGraceTime 30
