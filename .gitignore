@@ -21,3 +21,4 @@ ansible/roles/firewall/files/nftables-*.conf
 ansible/inventory/aws.ini
 ansible/.known_hosts
 ansible/artifacts/
+terraform/backend.hcl

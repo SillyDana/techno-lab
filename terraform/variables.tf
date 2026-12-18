@@ -84,5 +84,5 @@ variable "log_port" {
 variable "db_egress_lock" {
   type        = bool
   description = "Drop all outbound traffic from db except to the private network (host firewall layer)"
-  default     = false
+  default     = true
 }

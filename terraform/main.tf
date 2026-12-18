@@ -64,28 +64,28 @@ locals {
       hostname   = "bastion-01"
       os         = "ubuntu"
       subnet     = "public"
-      private_ip = "10.30.0.10"
+      private_ip = cidrhost(var.public_subnet_cidr, 10)
       public     = true
     }
     app = {
       hostname   = "app-01"
       os         = "ubuntu"
       subnet     = "public"
-      private_ip = "10.30.0.11"
+      private_ip = cidrhost(var.public_subnet_cidr, 11)
       public     = true
     }
     db = {
       hostname   = "db-01"
       os         = "rocky"
       subnet     = "private"
-      private_ip = "10.30.1.12"
+      private_ip = cidrhost(var.private_subnet_cidr, 12)
       public     = false
     }
     logs = {
       hostname   = "logs-01"
       os         = "rocky"
       subnet     = "private"
-      private_ip = "10.30.1.13"
+      private_ip = cidrhost(var.private_subnet_cidr, 13)
       public     = false
     }
   }
