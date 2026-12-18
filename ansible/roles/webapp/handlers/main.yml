@@ -1,0 +1,9 @@
+---
+- name: Reload systemd and restart techno-app
+  ansible.builtin.systemd_service:
+    name: techno-app
+    state: restarted
+    daemon_reload: true
+
+- name: Validate and reload nginx
+  ansible.builtin.shell: nginx -t && systemctl reload nginx

@@ -1,0 +1,161 @@
+---
+- name: Install python3-psycopg2 and nginx on app node
+  ansible.builtin.apt:
+    name:
+      - python3-psycopg2
+      - nginx
+    state: present
+    update_cache: true
+
+- name: Get IMDSv2 token on app node
+  ansible.builtin.uri:
+    url: http://169.254.169.254/latest/api/token
+    method: PUT
+    headers:
+      X-aws-ec2-metadata-token-ttl-seconds: "60"
+    return_content: true
+  register: imds_token
+  changed_when: false
+
+- name: Get app public IPv4 from IMDSv2
+  ansible.builtin.uri:
+    url: http://169.254.169.254/latest/meta-data/public-ipv4
+    headers:
+      X-aws-ec2-metadata-token: "{{ imds_token.content }}"
+    return_content: true
+  register: app_public_ip_resp
+  changed_when: false
+
+- name: Set app_public_ip fact
+  ansible.builtin.set_fact:
+    app_public_ip: "{{ app_public_ip_resp.content | trim }}"
+
+- name: Check if webapp TLS cert already matches current public IP
+  ansible.builtin.shell: |
+    if [ -f "{{ playbook_dir }}/artifacts/tls/webapp.crt" ] && [ -f "{{ playbook_dir }}/artifacts/tls/webapp.key" ]; then
+      openssl x509 -in "{{ playbook_dir }}/artifacts/tls/webapp.crt" -noout -ext subjectAltName | grep -Eq "IP Address:{{ app_public_ip | regex_escape }}(,|$)" && echo "ok" || echo "regen"
+    else
+      echo "regen"
+    fi
+  delegate_to: localhost
+  become: false
+  register: webapp_cert_state
+  changed_when: false
+
+- name: Generate webapp TLS key and certificate signed by private CA
+  ansible.builtin.shell: |
+    set -euo pipefail
+    TLS_DIR="{{ playbook_dir }}/artifacts/tls"
+    umask 077
+    openssl genrsa -out "${TLS_DIR}/webapp.key" 2048
+    openssl req -new -key "${TLS_DIR}/webapp.key" -subj "/CN=app-01" -out "${TLS_DIR}/webapp.csr"
+    cat > "${TLS_DIR}/webapp.ext" <<EXT
+    basicConstraints=CA:FALSE
+    keyUsage=digitalSignature,keyEncipherment
+    extendedKeyUsage=serverAuth
+    subjectAltName=DNS:app-01,IP:{{ ansible_host }},IP:{{ app_public_ip }}
+    EXT
+    openssl x509 -req -in "${TLS_DIR}/webapp.csr" \
+      -CA "${TLS_DIR}/ca.crt" -CAkey "${TLS_DIR}/ca.key" -CAcreateserial \
+      -out "${TLS_DIR}/webapp.crt" -days 365 -sha256 -extfile "${TLS_DIR}/webapp.ext"
+    chmod 644 "${TLS_DIR}/webapp.crt"
+    chmod 600 "${TLS_DIR}/webapp.key"
+    rm -f "${TLS_DIR}/webapp.csr" "${TLS_DIR}/webapp.ext"
+  args:
+    executable: /bin/bash
+  delegate_to: localhost
+  become: false
+  when: webapp_cert_state.stdout | trim == "regen"
+
+- name: Create application and nginx TLS directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /opt/techno-app, mode: "0755" }
+    - { path: /etc/techno-app, mode: "0700" }
+    - { path: /etc/nginx/ssl, mode: "0700" }
+
+- name: Deploy web application script
+  ansible.builtin.copy:
+    src: app.py
+    dest: /opt/techno-app/app.py
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Reload systemd and restart techno-app
+
+- name: Install database password for systemd LoadCredential
+  ansible.builtin.copy:
+    content: "{{ lookup('file', playbook_dir + '/artifacts/secrets/db_app_pass') | trim }}\n"
+    dest: /etc/techno-app/db_pass
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Reload systemd and restart techno-app
+
+- name: Install hardened systemd unit for techno-app
+  ansible.builtin.template:
+    src: techno-app.service.j2
+    dest: /etc/systemd/system/techno-app.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload systemd and restart techno-app
+
+- name: Enable and start techno-app service
+  ansible.builtin.systemd_service:
+    name: techno-app
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Install nginx TLS certificate
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/artifacts/tls/webapp.crt"
+    dest: /etc/nginx/ssl/webapp.crt
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Validate and reload nginx
+
+- name: Install nginx TLS private key
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/artifacts/tls/webapp.key"
+    dest: /etc/nginx/ssl/webapp.key
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Validate and reload nginx
+
+- name: Deploy nginx reverse proxy config
+  ansible.builtin.template:
+    src: nginx-techno-app.conf.j2
+    dest: /etc/nginx/sites-available/techno-app.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Validate and reload nginx
+
+- name: Remove default nginx site
+  ansible.builtin.file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  notify: Validate and reload nginx
+
+- name: Enable techno-app nginx site
+  ansible.builtin.file:
+    src: /etc/nginx/sites-available/techno-app.conf
+    dest: /etc/nginx/sites-enabled/techno-app.conf
+    state: link
+  notify: Validate and reload nginx
+
+- name: Ensure nginx is enabled and started
+  ansible.builtin.systemd_service:
+    name: nginx
+    state: started
+    enabled: true
