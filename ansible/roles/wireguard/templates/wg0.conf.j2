@@ -1,0 +1,16 @@
+[Interface]
+Address = {{ wg_ipv6_map[inventory_hostname] }}/64
+ListenPort = {{ wg_port }}
+PrivateKey = {{ wg_privkey_slurp.content | b64decode | trim }}
+
+{% for peer in groups['all'] %}
+{% if peer != inventory_hostname %}
+[Peer]
+# {{ peer }}
+PublicKey = {{ hostvars[peer]['wg_pubkey'] }}
+AllowedIPs = {{ wg_ipv6_map[peer] }}/128
+Endpoint = {{ hostvars[peer]['ansible_facts']['default_ipv4']['address'] }}:{{ wg_port }}
+PersistentKeepalive = 25
+
+{% endif %}
+{% endfor %}

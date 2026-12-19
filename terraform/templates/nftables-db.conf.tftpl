@@ -24,6 +24,9 @@ table inet filter {
     # --- role specific ---
     ip saddr ${bastion_ip} tcp dport 22 ct state new accept
     ip saddr ${app_ip} tcp dport ${db_port} ct state new accept
+    ip saddr ${private_cidr} udp dport 51820 ct state new accept
+    ip6 saddr ${bastion_ip6} tcp dport 22 ct state new accept
+    ip6 saddr ${app_ip6} tcp dport ${db_port} ct state new accept
 
     # log what is about to be dropped (rate limited)
     limit rate 5/minute burst 10 packets log prefix "nft-drop-in: " level info

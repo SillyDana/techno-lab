@@ -54,3 +54,9 @@
   become: true
   roles:
     - bastion_2fa
+
+- name: Configure WireGuard IPv6 ULA overlay mesh (FR-21)
+  hosts: all
+  become: true
+  roles:
+    - wireguard

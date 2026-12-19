@@ -110,6 +110,10 @@ locals {
     logs_ip         = local.nodes.logs.private_ip
     private_cidr    = var.vpc_cidr
     private_cidr_v6 = "fd30:30::/48"
+    bastion_ip6     = "fd30:30::10"
+    app_ip6         = "fd30:30::11"
+    db_ip6          = "fd30:30::12"
+    logs_ip6        = "fd30:30::13"
     db_port         = var.db_port
     log_port        = var.log_port
     egress_lock     = var.db_egress_lock
@@ -345,6 +349,17 @@ resource "aws_vpc_security_group_egress_rule" "logs_vpc_only" {
   cidr_ipv4         = var.vpc_cidr
   ip_protocol       = "-1"
   description       = "Outbound to the private network only"
+}
+
+resource "aws_vpc_security_group_ingress_rule" "wg_mesh" {
+  for_each = local.sg_ids
+
+  security_group_id = each.value
+  cidr_ipv4         = var.vpc_cidr
+  ip_protocol       = "udp"
+  from_port         = 51820
+  to_port           = 51820
+  description       = "WireGuard IPv6 ULA mesh (FR-21) within VPC"
 }
 
 # ---------- nodes ----------

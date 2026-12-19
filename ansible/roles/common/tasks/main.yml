@@ -10,3 +10,42 @@
     regexp: '^proxy='
     line: 'proxy=http://10.30.0.10:8888'
   when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Check if /swapfile exists (for low-RAM t3.micro nodes)
+  ansible.builtin.stat:
+    path: /swapfile
+  register: swapfile_stat
+  when: ansible_facts['memtotal_mb'] < 2048
+
+- name: Create 1G swapfile to prevent OOM during dnf/oscap/aide
+  ansible.builtin.shell: |
+    set -euo pipefail
+    fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none
+    chmod 600 /swapfile
+    mkswap /swapfile
+  args:
+    executable: /bin/bash
+    creates: /swapfile
+  when:
+    - ansible_facts['memtotal_mb'] < 2048
+    - not swapfile_stat.stat.exists
+
+- name: Ensure /swapfile is in /etc/fstab
+  ansible.posix.mount:
+    name: none
+    src: /swapfile
+    fstype: swap
+    opts: sw
+    passno: "0"
+    dump: "0"
+    state: present
+  when: ansible_facts['memtotal_mb'] < 2048
+
+- name: Enable swapfile if not already active
+  ansible.builtin.shell: |
+    swapon --show=NAME --noheadings | grep -qx '/swapfile' || swapon /swapfile
+  args:
+    executable: /bin/bash
+  register: swapon_res
+  changed_when: false
+  when: ansible_facts['memtotal_mb'] < 2048
