@@ -1,0 +1,7 @@
+=== ATTACK 4: File integrity tampering detected by AIDE ===
+app-01 | CHANGED | rc=0 >>
+AIDE found differences between database and filesystem!!
+  Added entries:		590
+Added entries:
+f+++++++++++++++++: /etc/techno-tamper-test
+--- Cleaned up /etc/techno-tamper-test ---

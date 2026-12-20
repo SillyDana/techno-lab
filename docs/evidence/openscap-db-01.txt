@@ -1,0 +1,8 @@
+db-01 | CHANGED | rc=0 >>
+Profile: xccdf_org.ssgproject.content_profile_cis
+=== RESULT COUNTS ===
+    202 pass
+    163 fail
+     36 notapplicable
+=== SCORE ===
+<score system="urn:xccdf:scoring:default" maximum="100.000000">67.429802</score>

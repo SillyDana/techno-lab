@@ -1,0 +1,20 @@
+=== ATTACK 3: Stolen SSH key (no TOTP 2FA) & sudo escalation ===
+--- SSH as ops without 2FA ---
+** WARNING: connection is not using a post-quantum key exchange algorithm.
+** This session may be vulnerable to "store now, decrypt later" attacks.
+** The server may need to be upgraded. See https://openssh.com/pq.html
+Authorized access only. All activity is monitored and logged.
+ops@51.20.144.73: Permission denied (keyboard-interactive).
+--- Unauthorized sudo /usr/bin/cat /etc/shadow by ops ---
+bastion-01 | CHANGED | rc=0 >>
+sudo: a terminal is required to read the password; either use the -S option to read from standard input or configure an askpass helper
+sudo: a password is required
+--- /var/log/sudo.log ---
+    /usr/bin/python3.12
+    /home/admin/.ansible/tmp/ansible-tmp-1797806054.7020807-5313-265612826346666/AnsiballZ_command.py'
+Dec 20 22:34:16 2026 : ops : a password is required ; TTY=pts/1 ; PWD=/home/ops
+    ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+Dec 20 22:34:16 2026 : ops : command not allowed ; TTY=pts/1 ; PWD=/home/ops ;
+    USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+--- auditd sudo_exec ---
+type=EXECVE msg=audit(1797806056.512:1302): argc=3 a0="sudo" a1="/usr/bin/cat" a2="/etc/shadow"

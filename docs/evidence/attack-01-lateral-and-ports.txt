@@ -1,0 +1,30 @@
+=== ATTACK 1: Unauthorized external & lateral access ===
+--- External: app-01:22 (SSH must be blocked) ---
+BLOCKED: app-01:22
+--- External: app-01:8080 (backend must not be exposed) ---
+BLOCKED: app-01:8080
+--- External: bastion-01:8888 (DNF proxy must not be exposed) ---
+BLOCKED: bastion-01:8888
+--- Lateral IPv4: app-01 -> logs-01:22 ---
+app-01 | CHANGED | rc=0 >>
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TimeoutError: timed out
+BLOCKED: app->logs:22 (IPv4)
+--- Lateral IPv6: app-01 -> logs-01:22 ---
+app-01 | CHANGED | rc=0 >>
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TimeoutError: timed out
+BLOCKED: app->logs:22 (IPv6)
+--- Lateral IPv4: app-01 -> db-01:22 ---
+app-01 | CHANGED | rc=0 >>
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+TimeoutError: timed out
+BLOCKED: app->db:22 (IPv4)
+--- Kernel nft-drop-in on logs-01 ---
+logs-01 | CHANGED | rc=0 >>
+Dec 20 22:33:50 logs-01 kernel: nft-drop-in: IN=wg0 OUT= MAC= SRC=fd30:0030:0000:0000:0000:0000:0000:0011 DST=fd30:0030:0000:0000:0000:0000:0000:0013 LEN=80 TC=0 HOPLIMIT=64 FLOWLBL=101431 PROTO=TCP SPT=53188 DPT=22 WINDOW=62027 RES=0x00 SYN URGP=0 
+Dec 20 22:33:51 logs-01 kernel: nft-drop-in: IN=wg0 OUT= MAC= SRC=fd30:0030:0000:0000:0000:0000:0000:0011 DST=fd30:0030:0000:0000:0000:0000:0000:0013 LEN=80 TC=0 HOPLIMIT=64 FLOWLBL=415266 PROTO=TCP SPT=53188 DPT=22 WINDOW=62027 RES=0x00 SYN URGP=0 
+Dec 20 22:33:52 logs-01 kernel: nft-drop-in: IN=wg0 OUT= MAC= SRC=fd30:0030:0000:0000:0000:0000:0000:0011 DST=fd30:0030:0000:0000:0000:0000:0000:0013 LEN=80 TC=0 HOPLIMIT=64 FLOWLBL=883443 PROTO=TCP SPT=53188 DPT=22 WINDOW=62027 RES=0x00 SYN URGP=0 
