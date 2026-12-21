@@ -8,3 +8,7 @@ output "nodes" {
     }
   }
 }
+
+output "broken_ci_test" {
+value=aws_nonexistent_resource.missing.id
+}
