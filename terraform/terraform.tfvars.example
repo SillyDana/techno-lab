@@ -1,8 +1,19 @@
 # Copy this file to terraform.tfvars and edit the values.
 # terraform.tfvars is listed in .gitignore and must never be committed.
 
-# Your public IPv4 address followed by /32 (find it with: curl -4 https://checkip.amazonaws.com)
+# Required: your public IPv4 address followed by /32 (curl -4 https://checkip.amazonaws.com)
 mgmt_cidr = "203.0.113.7/32"
 
-# The line from your public key file (~/.ssh/id_ed25519.pub)
+# Required: your SSH public key line (~/.ssh/id_ed25519.pub)
 admin_public_key = "ssh-ed25519 AAAAC3Nza... you@example"
+
+# Optional overrides (shown with defaults from variables.tf)
+# aws_region          = "eu-north-1"
+# name_prefix         = "techno"
+# vpc_cidr            = "10.30.0.0/16"
+# public_subnet_cidr  = "10.30.0.0/24"
+# private_subnet_cidr = "10.30.1.0/24"
+# instance_type       = "t3.micro"
+# db_port             = 5432
+# log_port            = 6514
+# db_egress_lock      = true

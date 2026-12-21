@@ -8,10 +8,11 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 jobs:
   terraform:
-    name: Terraform fmt, validate, tflint & Trivy
+    name: Terraform fmt, validate, tflint, Checkov & Trivy
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -46,10 +47,92 @@ jobs:
           tflint --init
           tflint --recursive
 
+      - name: Run Checkov IaC security scan
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install checkov
+          checkov -d terraform --framework terraform --quiet --soft-fail
+
       - name: Install and run Trivy IaC scan
         run: |
           curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
           trivy config --severity MEDIUM,HIGH,CRITICAL --exit-code 0 terraform
+
+  terraform-plan:
+    name: Terraform Plan (read-only, published to PR)
+    runs-on: ubuntu-latest
+    needs: terraform
+    if: github.event_name == 'pull_request'
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+      AWS_DEFAULT_REGION: ${{ secrets.TF_BACKEND_REGION }}
+      TF_VAR_mgmt_cidr: ${{ secrets.TF_VAR_MGMT_CIDR }}
+      TF_VAR_admin_public_key: ${{ secrets.TF_VAR_ADMIN_PUBLIC_KEY }}
+      TF_BACKEND_BUCKET: ${{ secrets.TF_BACKEND_BUCKET }}
+      TF_BACKEND_REGION: ${{ secrets.TF_BACKEND_REGION }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
+          terraform_wrapper: false
+
+      - name: Run terraform plan and save output
+        id: plan
+        working-directory: terraform
+        run: |
+          set -o pipefail
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$TF_BACKEND_BUCKET" ]; then
+            echo "AWS/Terraform CI secrets are not configured in this repository."
+            exit 1
+          fi
+          cat > ci-backend.hcl <<BEOF
+          bucket = "${TF_BACKEND_BUCKET}"
+          key    = "techno-lab/terraform.tfstate"
+          region = "${TF_BACKEND_REGION}"
+          BEOF
+          terraform init -input=false -backend-config=ci-backend.hcl
+          terraform plan -no-color -input=false -lock=false 2>&1 | tee ../plan.txt
+          rm -f ci-backend.hcl
+
+      - name: Publish plan to Job Summary
+        if: always()
+        run: |
+          if [ -f plan.txt ]; then
+            echo "## Terraform Plan Output" >> "$GITHUB_STEP_SUMMARY"
+            echo '```hcl' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 150 plan.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload plan artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: terraform-plan
+          path: plan.txt
+          if-no-files-found: ignore
+
+      - name: Post plan comment on Pull Request
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('plan.txt')) return;
+            const raw = fs.readFileSync('plan.txt', 'utf8');
+            const trimmed = raw.length > 60000 ? raw.slice(-60000) : raw;
+            const body = `### Terraform Plan Output\n\`\`\`hcl\n${trimmed}\n\`\`\``;
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body
+            });
 
   ansible:
     name: Ansible syntax & YAML check
