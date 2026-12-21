@@ -1,0 +1,75 @@
+name: Infrastructure CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  terraform:
+    name: Terraform fmt, validate, tflint & Trivy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.11.4"
+
+      - name: Check formatting (recursive)
+        run: terraform fmt -check -recursive terraform
+
+      - name: Validate root module (no backend)
+        working-directory: terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Validate bootstrap module
+        working-directory: terraform/bootstrap
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Setup TFLint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Run TFLint
+        working-directory: terraform
+        run: |
+          tflint --init
+          tflint --recursive
+
+      - name: Trivy IaC security scan (report findings)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: terraform
+          format: table
+          exit-code: "0"
+          severity: MEDIUM,HIGH,CRITICAL
+
+  ansible:
+    name: Ansible syntax & YAML check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Ansible & yamllint
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install ansible-core yamllint
+
+      - name: Install required Ansible collections
+        run: ansible-galaxy collection install ansible.posix
+
+      - name: Ansible playbook syntax check
+        working-directory: ansible
+        run: ansible-playbook -i localhost, --syntax-check site.yml
