@@ -1,10 +1,11 @@
-# Least-privilege sudo rules for human operator 'ops' (FR-24)
+# Least-privilege sudo rules for human operator 'ops' (FR-24).
+# NOEXEC prevents pager/child-process shell escapes (e.g. less -> !sh).
 {% if firewall_role == 'bastion' %}
-ops ALL=(root) NOPASSWD: /usr/bin/systemctl status tinyproxy, /usr/bin/systemctl status db-backup-sync.timer, /usr/bin/journalctl -u db-backup-sync.service -n 50 --no-pager, /usr/bin/ls -la /var/backups/db
+ops ALL=(root) NOPASSWD:NOEXEC: /usr/bin/systemctl status --no-pager tinyproxy, /usr/bin/systemctl status --no-pager db-backup-sync.timer, /usr/bin/journalctl -u db-backup-sync.service -n 50 --no-pager, /usr/bin/ls -la /var/backups/db
 {% elif firewall_role == 'app' %}
-ops ALL=(root) NOPASSWD: /usr/bin/systemctl status techno-app, /usr/bin/systemctl restart techno-app, /usr/bin/systemctl status nginx, /usr/bin/systemctl reload nginx, /usr/bin/journalctl -u techno-app -n 50 --no-pager, /usr/bin/systemd-analyze security techno-app.service
+ops ALL=(root) NOPASSWD:NOEXEC: /usr/bin/systemctl status --no-pager techno-app, /usr/bin/systemctl restart techno-app, /usr/bin/systemctl status --no-pager nginx, /usr/bin/systemctl reload nginx, /usr/bin/journalctl -u techno-app -n 50 --no-pager, /usr/bin/systemd-analyze security --no-pager techno-app.service
 {% elif firewall_role == 'db' %}
-ops ALL=(root) NOPASSWD: /usr/bin/systemctl status postgresql, /usr/bin/systemctl status db-backup.timer, /usr/bin/systemctl start db-backup.service, /usr/bin/ls -la /var/backups/postgres
+ops ALL=(root) NOPASSWD:NOEXEC: /usr/bin/systemctl status --no-pager postgresql, /usr/bin/systemctl status --no-pager db-backup.timer, /usr/bin/systemctl start db-backup.service, /usr/bin/ls -la /var/backups/postgres
 {% elif firewall_role == 'logs' %}
-ops ALL=(root) NOPASSWD: /usr/bin/systemctl status rsyslog, /usr/bin/journalctl -u rsyslog -n 50 --no-pager, /usr/bin/ls -la /var/log/remote
+ops ALL=(root) NOPASSWD:NOEXEC: /usr/bin/systemctl status --no-pager rsyslog, /usr/bin/journalctl -u rsyslog -n 50 --no-pager, /usr/bin/ls -la /var/log/remote
 {% endif %}
