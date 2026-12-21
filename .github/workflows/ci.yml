@@ -46,14 +46,10 @@ jobs:
           tflint --init
           tflint --recursive
 
-      - name: Trivy IaC security scan (report findings)
-        uses: aquasecurity/trivy-action@0.28.0
-        with:
-          scan-type: config
-          scan-ref: terraform
-          format: table
-          exit-code: "0"
-          severity: MEDIUM,HIGH,CRITICAL
+      - name: Install and run Trivy IaC scan
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+          trivy config --severity MEDIUM,HIGH,CRITICAL --exit-code 0 terraform
 
   ansible:
     name: Ansible syntax & YAML check
