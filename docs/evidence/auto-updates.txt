@@ -1,0 +1,30 @@
+=== AUTO UPDATES CHECK (FR-26) ===
+--- Ubuntu unattended-upgrades (bastion-01) ---
+bastion-01 | CHANGED | rc=0 >>
+enabled
+Applying pin -32768 to package_file: <apt_pkg.PackageFile object: filename:'/var/lib/apt/lists/eu-north-1.ec2.archive.ubuntu.com_ubuntu_dists_noble-updates_restricted_i18n_Translation-en'  a=noble-updates,c=restricted,v=24.04,o=Ubuntu,l=Ubuntu arch='' site='eu-north-1.ec2.archive.ubuntu.com' IndexType='Debian Translation Index' Size=8885791 ID:13>
+Applying pinning: PkgFilePin(id=12, priority=-32768)
+Applying pin -32768 to package_file: <apt_pkg.PackageFile object: filename:'/var/lib/apt/lists/eu-north-1.ec2.archive.ubuntu.com_ubuntu_dists_noble-updates_restricted_binary-amd64_Packages'  a=noble-updates,c=restricted,v=24.04,o=Ubuntu,l=Ubuntu arch='amd64' site='eu-north-1.ec2.archive.ubuntu.com' IndexType='Debian Package Index' Size=12248663 ID:12>
+Applying pinning: PkgFilePin(id=11, priority=-32768)
+Applying pin -32768 to package_file: <apt_pkg.PackageFile object: filename:'/var/lib/apt/lists/eu-north-1.ec2.archive.ubuntu.com_ubuntu_dists_noble-updates_universe_i18n_Translation-en'  a=noble-updates,c=universe,v=24.04,o=Ubuntu,l=Ubuntu arch='' site='eu-north-1.ec2.archive.ubuntu.com' IndexType='Debian Translation Index' Size=3856952 ID:11>
+Applying pinning: PkgFilePin(id=10, priority=-32768)
+Applying pin -32768 to package_file: <apt_pkg.PackageFile object: filename:'/var/lib/apt/lists/eu-north-1.ec2.archive.ubuntu.com_ubuntu_dists_noble-updates_universe_binary-amd64_Packages'  a=noble-updates,c=universe,v=24.04,o=Ubuntu,l=Ubuntu arch='amd64' site='eu-north-1.ec2.archive.ubuntu.com' IndexType='Debian Package Index' Size=10861549 ID:10>
+Applying pinning: PkgFilePin(id=9, priority=-32768)
+Applying pin -32768 to package_file: <apt_pkg.PackageFile object: filename:'/var/lib/apt/lists/eu-north-1.ec2.archive.ubuntu.com_ubuntu_dists_noble-updates_main_i18n_Translation-en'  a=noble-updates,c=main,v=24.04,o=Ubuntu,l=Ubuntu arch='' site='eu-north-1.ec2.archive.ubuntu.com' IndexType='Debian Translation Index' Size=4982731 ID:9>
+Applying pinning: PkgFilePin(id=8, priority=-32768)
+Applying pin -32768 to package_file: <apt_pkg.PackageFile object: filename:'/var/lib/apt/lists/eu-north-1.ec2.archive.ubuntu.com_ubuntu_dists_noble-updates_main_binary-amd64_Packages'  a=noble-updates,c=main,v=24.04,o=Ubuntu,l=Ubuntu arch='amd64' site='eu-north-1.ec2.archive.ubuntu.com' IndexType='Debian Package Index' Size=8396348 ID:8>
+left to upgrade set()
+All upgrades installed
+InstCount=0 DelCount=0 BrokenCount=0
+The list of kept packages can't be calculated in dry-run mode.
+--- Rocky dnf-automatic (db-01) ---
+db-01 | CHANGED | rc=0 >>
+enabled
+Dec 21 17:25:35 db-01 systemd[1]: Starting dnf automatic...
+Dec 21 17:25:35 db-01 dnf-automatic[48716]: Last metadata expiration check: 0:15:28 ago on Mon 21 Dec 2026 05:10:07 PM UTC.
+Dec 21 17:25:41 db-01 dnf-automatic[48716]: Running transaction check
+Dec 21 17:25:42 db-01 dnf-automatic[48716]: Transaction check succeeded.
+Dec 21 17:25:42 db-01 dnf-automatic[48716]: Running transaction test
+Dec 21 17:25:44 db-01 dnf-automatic[48716]: Transaction test succeeded.
+Dec 21 17:25:44 db-01 dnf-automatic[48716]: Running transactionWarning! D-Bus connection terminated.
+Failed to wait for response: Connection reset by peer

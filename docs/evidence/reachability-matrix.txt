@@ -1,0 +1,41 @@
+=== REACHABILITY MATRIX (Rehearsal #2, 2026-12-21) ===
+--- External ---
+OK: Internet->bastion:22
+HTTP/1.1 301 Moved Permanently
+{"status": "ok", "db": "connected"}
+BLOCKED: Internet->app:22
+BLOCKED: Internet->app:8080
+BLOCKED: Internet->bastion:8888
+--- Internal Allowed ---
+bastion-01 | CHANGED | rc=0 >>
+OK: bastion->app:22
+OK: bastion->db:22
+OK: bastion->logs:22
+app-01 | CHANGED | rc=0 >>
+OK: app->db:5432
+OK: app->logs:6514
+db-01 | CHANGED | rc=0 >>
+OK: db->logs:6514
+OK: db->bastion:8888
+logs-01 | CHANGED | rc=0 >>
+OK: logs->bastion:8888
+--- Internal Blocked ---
+app-01 | CHANGED | rc=0 >>
+BLOCKED: app->db:22
+BLOCKED: app->logs:22
+logs-01 | CHANGED | rc=0 >>
+BLOCKED: logs->db:5432
+db-01 | CHANGED | rc=0 >>
+BLOCKED: db->internet:443
+--- IPv6 Overlay (fd30:30::/48) ---
+bastion-01 | CHANGED | rc=0 >>
+PING fd30:30::11 (fd30:30::11) 56 data bytes
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+PING fd30:30::12 (fd30:30::12) 56 data bytes
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+PING fd30:30::13 (fd30:30::13) 56 data bytes
+1 packets transmitted, 1 received, 0% packet loss, time 0ms
+db-01 | CHANGED | rc=0 >>
+OK: IPv6 db->logs:6514
+app-01 | CHANGED | rc=0 >>
+BLOCKED: IPv6 app->logs:22

@@ -1,0 +1,12 @@
+✓ CapabilityBoundingSet=~CAP_(CHOWN|FSETID|SETFCAP)           Service cannot change file ownership/access mode/capabilities                  
+✓ CapabilityBoundingSet=~CAP_SET(UID|GID|PCAP)                Service cannot change UID/GID identities/capabilities                          
+✓ LockPersonality=                                            Service cannot change ABI personality                                          
+✓ ProtectKernelTunables=                                      Service cannot alter kernel tunables (/proc/sys, …)                            
+✓ RestrictAddressFamilies=~AF_PACKET                          Service cannot allocate packet sockets                                         
+✓ RestrictAddressFamilies=~AF_NETLINK                         Service cannot allocate netlink sockets                                        
+✓ RestrictAddressFamilies=~…                                  Service cannot allocate exotic sockets                                         
+✓ CapabilityBoundingSet=~CAP_MAC_*                            Service cannot adjust SMACK MAC                                                
+✓ RestrictSUIDSGID=                                           SUID/SGID file creation by service is restricted                               
+✓ UMask=                                                      Files created by service are accessible only by service's own user by default  
+
+→ Overall exposure level for techno-app.service: 1.0 OK 🙂

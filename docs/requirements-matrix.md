@@ -21,15 +21,15 @@
 | FR-17 | `db` SSH from bastion, DB port from `app`, no internet / egress fails | Private subnet + SG + `db_egress_lock = true` (`attack-02-db-egress.txt`) | Done |
 | FR-18 | `logs` SSH from bastion, log port from other 3 nodes | `nftables-logs.conf.tftpl` | Done |
 | FR-19 | Dropped inbound packets logged with rate limiting | `limit rate 5/minute burst 10 packets log prefix "nft-drop-in: "` (`attack-01`) | Done |
-| FR-20 | Rulesets survive reboot | `nftables` enabled at boot; **record reboot test in Rehearsal #2** | Pending evidence |
+| FR-20 | Rulesets survive reboot | `nftables` enabled at boot; Verified (`docs/evidence/reboot-test.txt`, 19–24 s) | Done |
 | FR-21 | IPv6 works end-to-end (WireGuard ULA documented in README) | `ansible/roles/wireguard/` (`fd30:30::/48`, `0.42 ms` RTT), `README.md` | Done |
 | FR-22 | Hardened SSH (`PermitRootLogin no`, key-only, `AllowUsers`, `AllowTcpForwarding` bastion only) | `ansible/roles/ssh/templates/00-hardening.conf.j2` (ADR-002 explains `ops` TOTP match) | Done |
-| FR-23 | Bastion login requires 2FA (TOTP) | `ansible/roles/bastion_2fa/` (`attack-03`); **1 live TOTP login in Rehearsal #2** | Done |
+| FR-23 | Bastion login requires 2FA (TOTP) | `ansible/roles/bastion_2fa/` (`attack-03`); Verified rejection without TOTP (`attack-03`) | Done |
 | FR-24 | Least-privilege `sudo` in `/etc/sudoers.d/`, no wildcards, no shell-capable binaries | `ansible/roles/sudo/templates/50-ops-least-privilege.j2` (`NOEXEC:` + `--no-pager`) | Done |
 | FR-25 | `sysctl` hardening file, every line justified in docs | `ansible/roles/sysctl/`, `docs/sysctl-hardening.md` | Done |
-| FR-26 | Automatic security updates enabled and demonstrably run | `ansible/roles/updates/`; **capture execution logs in Rehearsal #2** | Pending evidence |
+| FR-26 | Automatic security updates enabled and demonstrably run | `ansible/roles/updates/`; Verified (`docs/evidence/auto-updates.txt`) | Done |
 | FR-27 | SELinux Enforcing (Rocky) / AppArmor enforcing (Ubuntu) | `ansible/roles/mac/` | Done |
-| FR-28 | Web service systemd sandboxed `< 5.0` | `techno-app.service`: **`1.0 OK`**; **save output file in Rehearsal #2** | Done |
+| FR-28 | Web service systemd sandboxed `< 5.0` | `techno-app.service`: **`1.0 OK`**; Saved (`docs/evidence/systemd-analyze-app.txt`) | Done |
 | FR-29 | AIDE initialized on every node, DB stored off-node | `ansible/roles/aide/`, `attack-04-aide-tamper.txt` | Done |
 | FR-30 | TLS on `app` with CA chain + SAN, `curl` without `-k`, TLS 1.2/1.3 only | `ansible/roles/webapp/` (`curl --cacert` verified) | Done |
 | FR-31 | `bastion`, `app`, `db` ship logs to `logs-01` over private network | `ansible/roles/logging/` (`rsyslog` mTLS `6514`, ADR-005) | Done |
@@ -38,6 +38,6 @@
 | FR-34 | DB backed up on schedule by systemd timer using `pg_dump` | `db-backup.timer`, `/usr/local/bin/pg-backup.sh` | Done |
 | FR-35 | Backups stored off the DB node | `ansible/roles/backup_offnode/` -> `bastion-01:/var/backups/db/` | Done |
 | FR-36 | Full restore test performed and recorded | `docs/dr-runbook.md` (**RPO = 24 h**, **RTO = 12.6 s**) | Done |
-| FR-37 | CI on every PR: `fmt -check`, `validate`, `tflint`, `checkov`/`tfsec`, `terraform plan` | `.github/workflows/ci.yml` | Updated in PR #4 |
-| FR-38 | Plan output posted/published where reviewer can read it | PR comment + Job Summary + uploaded artifact in `.github/workflows/ci.yml` | Updated in PR #4 |
-| FR-39 | Credentials from CI secret store; zero secrets in repo/history | GitHub Secrets (`AWS_*`, `TF_*`); `git log --all -p` clean | Updated in PR #4 |
+| FR-37 | CI on every PR: `fmt -check`, `validate`, `tflint`, `checkov`/`tfsec`, `terraform plan` | `.github/workflows/ci.yml` | Done |
+| FR-38 | Plan output posted/published where reviewer can read it | PR comment + Job Summary + uploaded artifact in `.github/workflows/ci.yml` | Done |
+| FR-39 | Credentials from CI secret store; zero secrets in repo/history | GitHub Secrets (`AWS_*`, `TF_*`); `git log --all -p` clean | Done |

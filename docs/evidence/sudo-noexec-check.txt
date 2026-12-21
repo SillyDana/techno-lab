@@ -1,0 +1,6 @@
+bastion-01 | CHANGED | rc=0 >>
+● tinyproxy.service - Tinyproxy lightweight HTTP Proxy
+     Loaded: loaded (/usr/lib/systemd/system/tinyproxy.service; enabled; preset: enabled)
+     Active: active (running) since Mon 2026-12-21 16:43:53 UTC; 41min ago
+       Docs: man:tinyproxy(8)
+    (root) NOEXEC: NOPASSWD: /usr/bin/systemctl status --no-pager tinyproxy, /usr/bin/systemctl status --no-pager db-backup-sync.timer, /usr/bin/journalctl -u db-backup-sync.service -n 50 --no-pager, /usr/bin/ls -la /var/backups/db

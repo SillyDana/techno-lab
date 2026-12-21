@@ -1,0 +1,87 @@
+=== REBOOT ALL 4 NODES TEST (FR-20) ===
+bastion-01 | CHANGED => {
+    "changed": true,
+    "elapsed": 21,
+    "rebooted": true
+}
+app-01 | CHANGED => {
+    "changed": true,
+    "elapsed": 24,
+    "rebooted": true
+}
+[ERROR]: Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange
+Connection to UNKNOWN port 65535 timed out
+Origin: <adhoc 'reboot' task>
+
+{'action': 'reboot', 'args': {'reboot_timeout': '180'}, 'timeout': 0, 'async_val': 0, 'poll': 15}
+
+db-01 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange\r\nConnection to UNKNOWN port 65535 timed out",
+    "unreachable": true
+}
+logs-01 | CHANGED => {
+    "changed": true,
+    "elapsed": 23,
+    "rebooted": true
+}
+bastion-01 | CHANGED | rc=0 >>
+ 17:32:01 up 5 min,  2 users,  load average: 0.00, 0.02, 0.00
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state invalid drop
+active
+active
+active
+active
+app-01 | CHANGED | rc=0 >>
+ 17:32:05 up 5 min,  1 user,  load average: 0.08, 0.02, 0.01
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state invalid drop
+active
+active
+active
+active
+[ERROR]: Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange
+Connection to UNKNOWN port 65535 timed out
+Origin: <adhoc 'shell' task>
+
+{'action': 'shell', 'args': {'_raw_params': 'uptime; nft list chain inet filter input | head -n 4; systemctl is- [...]
+
+db-01 | UNREACHABLE! => {
+    "changed": false,
+    "msg": "Task failed: Failed to connect to the host via ssh: Connection timed out during banner exchange\r\nConnection to UNKNOWN port 65535 timed out",
+    "unreachable": true
+}
+logs-01 | CHANGED | rc=0 >>
+ 17:33:10 up 1 min,  2 users,  load average: 0.26, 0.15, 0.06
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state invalid drop
+active
+active
+active
+active
+{"status": "error", "detail": "connection to server at \"10.30.1.12\", port 5432 failed: timeout expired\n"}
+--- db-01 REBOOT TEST (after recovery) ---
+db-01 | CHANGED => {
+    "changed": true,
+    "elapsed": 19,
+    "rebooted": true
+}
+db-01 | CHANGED | rc=0 >>
+ 17:58:33 up 0 min,  2 users,  load average: 0.21, 0.05, 0.02
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+		ct state invalid drop
+active
+active
+active
+active
+active
+{"status": "ok", "db": "connected"}
